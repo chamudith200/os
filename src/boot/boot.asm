@@ -26,8 +26,7 @@ load_sec_2:
     mov bx, sec2_start
     int 0x13
     jc disk_err
-
-    jmp 0x7c0:sec2_start
+    jmp sec2_start
 
 
 disk_err:
@@ -52,9 +51,12 @@ print_char:
     int 0x10
     ret
 
-msg1:       db "Sector 1 ok. ", 13, 10, 0
-msg_err:    db "Read failed", 12, 10, 0
-boot_drive: db 0
+msg1:           db "Sector 1 ok. ", 13, 10, 0
+msg_err:        db "Read failed", 13, 10, 0
+msg_s2:         db "Sector 2 loaded successfully!", 13, 10, 0
+msg_kld_err:    db "Kernal load error", 13, 10, 0
+msg_kld_success:db "Kernal loaded successfully", 0
+boot_drive:     db 0
 
 times 510 - ($ - $$) db 0
 dw 0xAA55
@@ -62,8 +64,98 @@ dw 0xAA55
 sec2_start:
     mov si, msg_s2
     call print
+
+load_kernal:
+    mov ah, 0x02
+    mov al, 63
+    mov ch, 0
+    mov cl, 3
+    mov dh, 0
+    mov dl, [boot_drive]
+    mov bx, 0x8400  ; load the kernal at 0x10000
+    int 0x13
+    jc .kld_err
+    jmp switch_pm
+.kld_err:
+    mov si, msg_kld_err
+    call print
     jmp $
 
-msg_s2:     db "Sector 2 loaded successfully!", 13, 10, 0
+switch_pm:
+    lgdt [gdt_descriptor]
+    mov eax, cr0
+    or eax, 1
+    mov cr0, eax
+    jmp dword 0x08:(pm_start + 0x7c00)
+
+BITS 32
+pm_start:
+    cli
+    mov ax, 0x10
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+    mov ss, ax
+    mov esp, 0x7c00
+
+    call clear_screen
+
+    mov ebx, 0
+    mov esi, msg_kld_success + 0x7c00
+    call print_p
+    mov ebx, 1
+    mov esi, msg_p_confim + 0x7C00
+    call print_p
+
+.hlt:
+    hlt
+    jmp .hlt
+
+clear_screen:
+    mov edi, [vga_base + 0x7C00]
+    mov ecx, 80 * 25
+    mov ax, 0x0720
+    cld
+    rep stosw
+    ret
+
+print_p:
+    mul ebx, 160
+    mov edi, [vga_base + 0x7C00]
+    add edi, ebx
+    mov eax, 0
+    mov ebx, 0x03
+.loop:
+    cmp byte [esi], 0
+    jz .done
+    mov dl, [esi]
+    mov byte [edi + eax], dl
+    mov byte [edi + eax + 1], bl
+    
+    inc esi
+    add eax, 2
+    jmp .loop
+
+.done:
+    ret
+    
+
+msg_p_confim:    db "Moved to 32-bit protected mode", 0
+
+gdt_start:
+    dq 0x0000000000000000
+    dq 0x00CF9A000000FFFF
+    dq 0x00CF92000000FFFF
+gdt_end:
+
+gdt_descriptor:
+    dw gdt_end - gdt_start - 1
+    dd gdt_start + 0x7C00
+
+vga_base: dd 0xB8000
 
 times 1024 - ($ - $$) db 0
+
+;tmp kernal data
+times 33280 - ($ - $$) db 0
