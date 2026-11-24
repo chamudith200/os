@@ -1,0 +1,15 @@
+# Build output
+bin/
+
+# Object files
+*.o
+*.obj
+
+# Kernel images
+*.img
+*.bin
+
+# Editor and OS files
+.vscode/
+.DS_Store
+Thumbs.db

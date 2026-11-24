@@ -56,6 +56,7 @@ msg_err:        db "Read failed", 13, 10, 0
 msg_s2:         db "Sector 2 loaded successfully!", 13, 10, 0
 msg_kld_err:    db "Kernal load error", 13, 10, 0
 msg_kld_success:db "Kernal loaded successfully", 0
+msg_p_confim:    db "Moved to 32-bit protected mode", 0
 boot_drive:     db 0
 
 times 510 - ($ - $$) db 0
@@ -66,14 +67,19 @@ sec2_start:
     call print
 
 load_kernal:
+    push es
+    mov ax, 0x1000
+    mov es, ax
+
     mov ah, 0x02
     mov al, 63
     mov ch, 0
     mov cl, 3
     mov dh, 0
     mov dl, [boot_drive]
-    mov bx, 0x8400  ; load the kernal at 0x10000
+    xor bx, bx  ; load the kernal at 0x10000
     int 0x13
+    pop es
     jc .kld_err
     jmp switch_pm
 .kld_err:
@@ -82,6 +88,10 @@ load_kernal:
     jmp $
 
 switch_pm:
+    cli 
+    in al, 0x92
+    or al, 2
+    out 0x92, al
     lgdt [gdt_descriptor]
     mov eax, cr0
     or eax, 1
@@ -90,7 +100,6 @@ switch_pm:
 
 BITS 32
 pm_start:
-    cli
     mov ax, 0x10
     mov ds, ax
     mov es, ax
@@ -101,6 +110,7 @@ pm_start:
 
     call clear_screen
 
+    ; some bs messeges
     mov ebx, 0
     mov esi, msg_kld_success + 0x7c00
     call print_p
@@ -108,9 +118,13 @@ pm_start:
     mov esi, msg_p_confim + 0x7C00
     call print_p
 
-.hlt:
+    ;jump to kernal
+    mov esp, 0x90000
+    mov ebp, esp
+    jmp [kernal_entry + 0x7c00]
+
     hlt
-    jmp .hlt
+
 
 clear_screen:
     mov edi, [vga_base + 0x7C00]
@@ -121,7 +135,7 @@ clear_screen:
     ret
 
 print_p:
-    mul ebx, 160
+    imul ebx, ebx, 160
     mov edi, [vga_base + 0x7C00]
     add edi, ebx
     mov eax, 0
@@ -141,7 +155,7 @@ print_p:
     ret
     
 
-msg_p_confim:    db "Moved to 32-bit protected mode", 0
+
 
 gdt_start:
     dq 0x0000000000000000
@@ -154,8 +168,7 @@ gdt_descriptor:
     dd gdt_start + 0x7C00
 
 vga_base: dd 0xB8000
+kernal_entry: dd 0x10000
 
 times 1024 - ($ - $$) db 0
 
-;tmp kernal data
-times 33280 - ($ - $$) db 0
