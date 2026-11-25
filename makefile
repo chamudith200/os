@@ -23,12 +23,15 @@ $(BOOT_BIN): src/boot/boot.asm | $(BIN_DIR)
 $(BIN_DIR)/kernel_entry.o: src/kernel/kernel_entry.asm | $(BIN_DIR)
 	$(ASM) -f elf32 $< -o $@
 
-$(BIN_DIR)/kernel.o: src/kernel/kernel.c | $(BIN_DIR)
+$(BIN_DIR)/kernel.o: src/kernel/kernel.c lib/vga.h lib/types.h | $(BIN_DIR)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BIN_DIR)/vga.o: src/kernel/vga.c lib/vga.h lib/types.h | $(BIN_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 # 3. Link kernel as flat binary at 0x10000
-$(KERNEL_BIN): $(BIN_DIR)/kernel_entry.o $(BIN_DIR)/kernel.o src/kernel/linker.ld
-	$(LD) $(LDFLAGS) $(BIN_DIR)/kernel_entry.o $(BIN_DIR)/kernel.o -o $@
+$(KERNEL_BIN): $(BIN_DIR)/kernel_entry.o $(BIN_DIR)/kernel.o $(BIN_DIR)/vga.o src/kernel/linker.ld
+	$(LD) $(LDFLAGS) $(BIN_DIR)/kernel_entry.o $(BIN_DIR)/kernel.o $(BIN_DIR)/vga.o -o $@
 
 # 4. Build final disk image padded to 65 sectors (2 boot + 63 kernel = 33280 bytes)
 $(OS_IMG): $(BOOT_BIN) $(KERNEL_BIN)
