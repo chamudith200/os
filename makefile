@@ -2,7 +2,7 @@ ASM = nasm
 CC = gcc
 LD = ld
 
-CFLAGS = -m32 -ffreestanding -fno-pie -fno-stack-protector -nostdlib -Wall -Wextra
+CFLAGS = -m32 -ffreestanding -fno-pie -fno-stack-protector -nostdlib -masm=intel -Wall -Wextra
 LDFLAGS = -m elf_i386 -T src/kernel/linker.ld
 
 BIN_DIR = bin
