@@ -1,4 +1,4 @@
-# VGA Text-Mode Operating System
+# Simple 32bit Kernel
 
 A small 32-bit x86 operating system prototype that boots from a custom BIOS bootloader and prints text using VGA text mode.
 
