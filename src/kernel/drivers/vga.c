@@ -1,6 +1,6 @@
-#include "../../lib/vga.h"
-#include "../../lib/types.h"
-#include "../../lib/io.h"
+#include "vga.h"
+#include "types.h"
+#include "io.h"
 
 #define DIS_ROWS 25
 #define DIS_COLS 80
@@ -55,7 +55,7 @@ static void vgat_update_cursor_pos () {
 }
 
 
-void vgat_set_cursor_pos (uint32_t x, uint32_t y) {
+void vgat_set_cursor_pos (size_t x, size_t y) {
     if (x > DIS_COLS || y > DIS_COLS) return;
 
     vga_s.cx = x;
@@ -93,12 +93,19 @@ void vgat_putc(char ch) {
 }
 
 void vgat_puts (const char *str) {
-    for (int i = 0; ; i++) {
+    for (size_t i = 0; ; i++) {
         if (str[i] == '\0') return;
         vgat_putc(str[i]);
     }
 }
- 
+
+void vgat_write (const char *data, size_t len) {
+   for (size_t i = 0; i < len; i++) {
+       vgat_putc(data[i]);
+   }
+}
+
+
 void vgat_set_attr (vgat_col_e fg, vgat_col_e bg) {
     vga_s.ch_attr = (uint8_t) ((bg & 0x07) << 4) | (fg & 0x0F);
 }

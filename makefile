@@ -1,47 +1,77 @@
-ASM = nasm
-CC = gcc
-LD = ld
+ASM		:= nasm
+CC		:= gcc
+LD		:= ld
+OBJCOPY	:= objcopy
 
-CFLAGS = -m32 -ffreestanding -fno-pie -fno-stack-protector -nostdlib -masm=intel -Wall -Wextra
-LDFLAGS = -m elf_i386 -T src/kernel/linker.ld
+CFLAGS	:= -m32 -ffreestanding -fno-pie -fno-stack-protector -nostdlib \
+		   -masm=intel -Wall -Wextra -g \
+		   -Iinclude \
+		   -MMD -MP
 
-BIN_DIR = bin
-OS_IMG = $(BIN_DIR)/os.img
-BOOT_BIN = $(BIN_DIR)/boot.bin
-KERNEL_BIN = $(BIN_DIR)/kernel.bin
+LINKER_SCRIPT	:= src/kernel/linker.ld
+LDFLAGS			:= -m elf_i386 -T $(LINKER_SCRIPT)
+
+BUILD_DIR		:= build
+OBJ_DIR			:= $(BUILD_DIR)/obj
+
+BOOT_BIN		:= $(BUILD_DIR)/boot.bin
+KERNEL_ELF		:= $(BUILD_DIR)/kernel.elf
+KERNEL_BIN		:= $(BUILD_DIR)/kernel.bin
+OS_IMG			:= $(BUILD_DIR)/os.img
+
+C_SRC			:= $(shell find src/kernel -name '*.c')
+ASM_SRC			:= $(shell find src/kernel -name '*.asm')
+
+OBJS			:= $(ASM_SRC:src/%.asm=$(OBJ_DIR)/%.o) \
+				   $(C_SRC:src/%.c=$(OBJ_DIR)/%.o)
+
+DEPS			:= $(C_SRC:src/%.c=$(OBJ_DIR)/%.d)
 
 all: $(OS_IMG)
 
-$(BIN_DIR):
-	mkdir -p $(BIN_DIR)
+$(BOOT_BIN): src/boot/boot.asm
+	@mkdir -p $(@D)
+	$(ASM) -f bin $< -o $@	
 
-# 1. Assemble 2-sector bootloader (1024 bytes)
-$(BOOT_BIN): src/boot/boot.asm | $(BIN_DIR)
-	$(ASM) -f bin $< -o $@
+$(OBJ_DIR)/%.o: src/%.c
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -c $< -o $@
 
-# 2. Assemble kernel entry & compile C kernel
-$(BIN_DIR)/kernel_entry.o: src/kernel/kernel_entry.asm | $(BIN_DIR)
+$(OBJ_DIR)/%.o: src/%.asm
+	@mkdir -p $(@D)
 	$(ASM) -f elf32 $< -o $@
 
-$(BIN_DIR)/kernel.o: src/kernel/kernel.c lib/vga.h lib/types.h | $(BIN_DIR)
-	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BIN_DIR)/vga.o: src/kernel/vga.c lib/vga.h lib/types.h | $(BIN_DIR)
-	$(CC) $(CFLAGS) -c $< -o $@
+$(KERNEL_ELF): $(OBJS) $(LINKER_SCRIPT)
+	@mkdir -p $(@D)
+	$(LD) $(LDFLAGS) $(OBJS) -o $@
 
-# 3. Link kernel as flat binary at 0x10000
-$(KERNEL_BIN): $(BIN_DIR)/kernel_entry.o $(BIN_DIR)/kernel.o $(BIN_DIR)/vga.o src/kernel/linker.ld
-	$(LD) $(LDFLAGS) $(BIN_DIR)/kernel_entry.o $(BIN_DIR)/kernel.o $(BIN_DIR)/vga.o -o $@
+$(KERNEL_BIN): $(KERNEL_ELF)
+	$(OBJCOPY) -O binary $< $@
 
-# 4. Build final disk image padded to 65 sectors (2 boot + 63 kernel = 33280 bytes)
 $(OS_IMG): $(BOOT_BIN) $(KERNEL_BIN)
-	cat $(BOOT_BIN) $(KERNEL_BIN) > $(OS_IMG)
-	truncate -s 33280 $(OS_IMG)
+	@if [ $$(stat -c%s $(KERNEL_BIN)) -gt 32256 ]; then echo "ERROR: kernel.bin > 63 sectors"; exit 1; fi
+	cat $(BOOT_BIN) $(KERNEL_BIN) > $@
+	truncate -s 33280 $@
 
 run: $(OS_IMG)
 	qemu-system-x86_64 -drive format=raw,file=$(OS_IMG)
 
 clean:
-	rm -rf $(BIN_DIR)
+	rm -rf $(BUILD_DIR)
 
 .PHONY: all run clean
+
+-include $(DEPS)
+
+
+
+
+
+
+
+
+
+
+
+

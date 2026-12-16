@@ -49,6 +49,17 @@ void vgat_putc (char ch);
 void vgat_puts (const char *str);
 
 /*
+ * vgat_write
+ *
+ * Writes len bytes from data to vgat
+ *
+ * Parameters:
+ *   data - const char pointer to bytes to be written
+ *   len - how many bytes to write
+ */
+void vgat_write (const char *data, size_t len);
+
+/*
  * vgat_set_attr
  *
  * Sets the active VGA text attribute byte (foreground and background color
@@ -78,6 +89,7 @@ void vgat_enable_cursor ();
  * vgat_disable_cursor
  *
  * Call this to disable the vga text cursor
+ */
 void vgat_disable_cursor ();
 
 /*
@@ -89,7 +101,7 @@ void vgat_disable_cursor ();
  *   x - x value of the cursor
  *   y - y value of the cursor
  */
-void vgat_set_cursor_pos (uint32_t x, uint32_t y);
+void vgat_set_cursor_pos (size_t x, size_t y);
 
 
 #endif
