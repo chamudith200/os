@@ -10,7 +10,7 @@ void *memcpy (void *restrict dst, const void *restrict src, size_t n) {
     return dst;
 }
 
-void *memset (void *restrict ptr, uint8_t data, size_t n) {
+void *memset (void *ptr, uint8_t data, size_t n) {
     uint8_t *d = (uint8_t *) ptr;
     for (size_t i = 0; i < n; i++) {
         d[i] = data;
@@ -18,7 +18,7 @@ void *memset (void *restrict ptr, uint8_t data, size_t n) {
     return d;
 }
 
-void *memmove (void *dst, void  *src, size_t n) {
+void *memmove (void *dst, const void  *src, size_t n) {
     uint8_t *d = (uint8_t *) dst;
     const uint8_t *s = (uint8_t *) src;
 
@@ -32,7 +32,7 @@ void *memmove (void *dst, void  *src, size_t n) {
         }
     } else {
         for (size_t i = n; i > 0; i--) {
-            d[i] = s[i];
+            d[i - 1] = s[i - 1];
         }
     }
     return d;
@@ -40,10 +40,15 @@ void *memmove (void *dst, void  *src, size_t n) {
 
 
 int memcmp (const void *s1, const void *s2, size_t n) {
-    const uint8_t *src1 = (uint8_t *) s1;
-    const uint8_t *src2 = (uint8_t *) s2;
+    const uint8_t *src1 = (const uint8_t *) s1;
+    const uint8_t *src2 = (const uint8_t *) s2;
     for (size_t i = 0; i < n; i++) {
-        if (src1[i] == src2[i]) return n;
+        if (src1[i] != src2[i]) {
+            return (int) src1[i] - (int) src2[i];
+        }
     }
     return 0;
 }
+
+
+

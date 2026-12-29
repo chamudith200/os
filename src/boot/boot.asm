@@ -67,22 +67,58 @@ sec2_start:
     call print
 
 load_kernal:
+    ; Query BIOS drive geometry (sectors per track and heads)
+    push es
+    mov ah, 0x08
+    mov dl, [boot_drive]
+    xor di, di
+    mov es, di
+    int 0x13
+    pop es
+    jc .use_default_geom
+    and cl, 0x3F
+    jz .use_default_geom
+    xor ch, ch
+    mov [spt], cx
+    movzx dx, dh
+    inc dx
+    mov [heads], dx
+.use_default_geom:
+
     push es
     mov ax, 0x1000
     mov es, ax
-
-    mov ah, 0x02
-    mov al, 63
-    mov ch, 0
-    mov cl, 3
-    mov dh, 0
+    mov si, 2          ; starting LBA (sector 3)
+    mov bp, 63         ; read 63 kernel sectors (one sector per BIOS call)
+.read_loop:
+    mov ax, si
+    xor dx, dx
+    div word [spt]     ; AX = LBA / spt, DX = LBA % spt
+    mov cl, dl
+    inc cl             ; sector (1-based)
+    xor dx, dx
+    div word [heads]   ; AX = cylinder, DX = head
+    mov ch, al         ; cylinder low 8 bits
+    shl ah, 6
+    or cl, ah          ; cylinder high 2 bits
+    mov dh, dl         ; head
     mov dl, [boot_drive]
-    xor bx, bx  ; load the kernal at 0x10000
+    xor bx, bx
+    mov ax, 0x0201     ; AH=0x02 (read), AL=1 sector
     int 0x13
-    pop es
     jc .kld_err
+
+    mov ax, es
+    add ax, 0x20       ; advance destination by 512 bytes (0x20 paragraphs)
+    mov es, ax
+    inc si
+    dec bp
+    jnz .read_loop
+
+    pop es
     jmp switch_pm
 .kld_err:
+    pop es
     mov si, msg_kld_err
     call print
     jmp $
@@ -169,6 +205,8 @@ gdt_descriptor:
 
 vga_base: dd 0xB8000
 kernal_entry: dd 0x10000
+spt: dw 18
+heads: dw 2
 
 times 1024 - ($ - $$) db 0
 

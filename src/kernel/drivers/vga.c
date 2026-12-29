@@ -56,7 +56,7 @@ static void vgat_update_cursor_pos () {
 
 
 void vgat_set_cursor_pos (size_t x, size_t y) {
-    if (x > DIS_COLS || y > DIS_COLS) return;
+    if (x >= DIS_COLS || y >= DIS_ROWS) return;
 
     vga_s.cx = x;
     vga_s.cy = y;
@@ -116,5 +116,6 @@ void vgat_cls (vgat_col_e bg) {
         vga_s.vgat_buff[i] = cell(' ');
     }
     vga_s.cx = vga_s.cy = 0;
+    vgat_update_cursor_pos();
 }
 
