@@ -12,7 +12,13 @@ void kmain(void) {
     size_t msg_len = 25;
     vgat_write(msg, msg_len);
 
+    int number = 123123;
+
     kprintf("This is printf\n");   
     kprintf("This is with char agrs : %c\n", 'X');
     kprintf("This is with str agrs : %s\n", "String argument");
+    kprintf("This is with int args: %d\n", -12345);
+    kprintf("%x - %X\n", 255, 255);
+
+    kprintf("ptr: %p\n", &number);
 }

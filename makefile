@@ -55,7 +55,7 @@ $(OS_IMG): $(BOOT_BIN) $(KERNEL_BIN)
 	truncate -s 33280 $@
 
 run: $(OS_IMG)
-	qemu-system-x86_64 -drive format=raw,file=$(OS_IMG)
+	qemu-system-x86_64 -serial stdio -drive format=raw,file=$(OS_IMG) | tee -a serial.log
 
 clean:
 	rm -rf $(BUILD_DIR)
