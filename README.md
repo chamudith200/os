@@ -1,42 +1,14 @@
-# Simple 32bit Kernel
+# Simple 32-bit Kernel
 
-A small 32-bit x86 operating system prototype that boots from a custom BIOS bootloader and prints text using VGA text mode.
+A small x86 operating system written from scratch. A custom two-stage BIOS bootloader switches the processor from 16-bit real mode to 32-bit protected mode, loads a C kernel from disk, and transfers control to it. The kernel is freestanding and does not depend on the host's standard library.
 
-## Features
+## Overview
 
-- Two-stage boot process
-- Switches from 16-bit real mode to 32-bit protected mode
-- Loads the kernel from disk into memory at `0x10000`
-- Minimal freestanding C kernel
-- VGA text output with:
-  - Foreground and background colors
-  - Cursor control
-  - Character and string output
-  - Newlines, carriage returns, tabs, backspace, wrapping, and scrolling
+The bootloader is written in NASM assembly. It enables the A20 line, loads a flat global descriptor table, and performs the mode switch before jumping to the kernel entry point at `0x10000`.
 
-## Project Structure
-
-```text
-.
-├── makefile
-├── bin/
-├── lib/
-│   ├── io.h
-│   ├── types.h
-│   └── vga.h
-└── src/
-    ├── boot/
-    │   └── boot.asm
-    └── kernel/
-        ├── kernel_entry.asm
-        ├── kernel.c
-        ├── linker.ld
-        └── vga.c
-```
+The kernel is written in C. It provides a VGA text-mode driver for an 80×25 display, supporting colored output, cursor control, and the common control characters, including line wrapping and scrolling. It also includes a minimal C library in `lib/string.h`, which implements `memcpy`, `memmove`, `memset`, and `memcmp`.
 
 ## Requirements
-
-Install NASM, GCC toolchain support for 32-bit ELF binaries, GNU LD, Make, and QEMU.
 
 On Debian or Ubuntu:
 
@@ -45,7 +17,7 @@ sudo apt update
 sudo apt install build-essential gcc-multilib nasm qemu-system-x86
 ```
 
-## Build
+## Usage
 
 Build the bootable disk image:
 
@@ -53,38 +25,36 @@ Build the bootable disk image:
 make
 ```
 
-This creates `bin/os.img`. Intermediate files are placed in `bin/`:
-
-- `bin/boot.bin` — 1 KiB boot sector image
-- `bin/kernel.bin` — linked flat binary kernel
-- `bin/os.img` — final 32,280-byte bootable disk image
-
-## Run with QEMU
-
-Build and launch the OS:
+Build and launch the image in QEMU:
 
 ```bash
 make run
 ```
 
-You can also run the image directly:
-
-```bash
-qemu-system-x86_64 -drive format=raw,file=bin/os.img
-```
-
-## Cleanup
-
-Remove generated binaries:
+Remove build output:
 
 ```bash
 make clean
 ```
 
-## Boot and Memory Layout
+Expected output: [describe what appears on screen after `make run`].
 
-1. The BIOS loads the first 512 bytes into memory at `0x7C00`.
-2. The two-sector bootloader code loads the remaining boot-sector image and kernel sectors.
-3. The bootloader enables A20, loads a flat GDT, and switches to 32-bit protected mode.
-4. Execution is transferred to the kernel entry point at `0x10000`.
-5. VGA text memory is mapped at `0xB8000` and displayed in an 80×25 character mode.
+## Boot Sequence
+
+1. The BIOS loads the first 512 bytes of the bootloader to `0x7C00`. The source is `src/boot/boot.asm`.
+2. The first stage loads the remaining bootloader code and the kernel from disk.
+3. The bootloader enables the A20 line, loads the GDT, and switches to 32-bit protected mode.
+4. Control transfers to the kernel entry point at `0x10000`. The kernel source is in `src/kernel/`.
+5. The kernel writes to VGA text memory at `0xB8000`.
+
+## Status
+
+This project is an active prototype. It builds and runs under QEMU.
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and [CODING_STYLE.md](CODING_STYLE.md) for code conventions.
+
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE).
