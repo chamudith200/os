@@ -3,6 +3,8 @@ extern kmain
 extern __bss_start
 extern __bss_end
 
+section .text.start progbits alloc exec nowrite align=16
+
 global _start
 _start:
     cld

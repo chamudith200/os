@@ -16,6 +16,8 @@ typedef uint32_t size_t;
 typedef uint32_t uintptr_t;
 typedef int32_t intptr_t;
 
-
+typedef uint8_t bool_t;
+#define true_t 1
+#define false_t 0
 
 #endif

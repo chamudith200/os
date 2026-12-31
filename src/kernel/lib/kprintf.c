@@ -5,11 +5,15 @@
 
 #include <stdarg.h>
 
+static void kprintf_vgat_serial_putc (char c) {
+    vgat_putc(c);
+    serial_putc(c);
+}
+
 void kprintf (const char *fmt, ...) {
     va_list args;
     va_start(args, fmt);
-    kvprintf(vgat_putc, fmt, args);
-    kvprintf(serial_putc, fmt, args);
+    kvprintf(kprintf_vgat_serial_putc, fmt, args);
     va_end(args);
 }
 
